@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+/*
+  Vivero Nativa v2 — colores y tipografía.
+  "estudio" es el mismo gris piedra del fondo de las fotos de catálogo:
+  así las plantas se funden con la página sin recortes.
+*/
+@theme {
+  --font-sans: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+
+  --color-estudio: #e7e4de; /* fondo de las fotos y del hero */
+  --color-papel: #efede8; /* fondo general */
+  --color-helecho: #1d3a2a; /* verde oscuro de la marca: textos y bandas */
+  --color-musgo: #4c6a43; /* verde medio */
+  --color-liquen: #c9d2bd; /* texto suave sobre verde */
+  --color-sol: #f1b52e; /* amarillo de la marca (precios, promo) */
+  --color-nombre: #d6d0c5; /* "NATIVA" detrás de la planta */
+}
+
+:root {
+  color: var(--color-helecho);
+  background: var(--color-papel);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+::selection {
+  color: var(--color-papel);
+  background: var(--color-helecho);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--color-sol);
+  outline-offset: 3px;
+}
+
+/* ---------- Portada: las plantas crecen y se van, una tras otra ---------- */
+
+.escena-planta {
+  /* bordes de la foto que se disuelven en el fondo */
+  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+  object-fit: cover;
+  clip-path: inset(100% 0 0 0);
+  transform: translateY(3%) scale(0.97);
+  opacity: 0;
+  transition:
+    clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+    transform 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.4s linear 0.5s;
+}
+
+.escena-planta.activa {
+  clip-path: inset(0 0 0 0);
+  transform: none;
+  opacity: 1;
+  transition:
+    clip-path 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.55s,
+    transform 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.55s,
+    opacity 0.01s linear 0.55s;
+}
+
+.tras-crecer {
+  animation: subir 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(1.6s + var(--i, 0) * 0.12s);
+}
+
+.cambio-texto {
+  animation: subir 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.barra-tiempo {
+  animation: llenar 5.2s linear both;
+  transform-origin: left;
+}
+
+@keyframes llenar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Tarjetas del catálogo: entran escalonadas al cargar o al cambiar de categoría */
+.tarjeta-entra {
+  animation: subir 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.05s);
+}
+
+/* Carrito: el ícono salta al agregar; el aviso sube desde abajo */
+.carrito-salta {
+  animation: saltar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes saltar {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.aviso-entra {
+  animation: subir 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- Muro de plantas: dos filas que avanzan en sentidos opuestos ---------- */
+
+.muro-fila {
+  animation: desfilar var(--t, 70s) linear infinite;
+}
+.muro-fila.reversa {
+  animation-direction: reverse;
+}
+.muro:hover .muro-fila,
+.muro:focus-within .muro-fila {
+  animation-play-state: paused;
+}
+
+@keyframes desfilar {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Aparecer al hacer scroll (solo navegadores que lo soportan) ---------- */
+
+@supports (animation-timeline: view()) {
+  .al-entrar {
+    animation: entrar linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(40px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.nombre-fondo {
+  /* más oscuro que el fondo, más claro que las hojas: la planta siempre gana */
+  mix-blend-mode: darken;
+  color: var(--color-nombre);
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.8;
+}
+
+/* Fila horizontal deslizable sin barra visible */
+.carril {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.carril::-webkit-scrollbar {
+  display: none;
+}
+.carril > * {
+  scroll-snap-align: start;
+}
+
+dialog::backdrop {
+  background: rgb(29 58 42 / 0.55);
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .tras-crecer,
+  .tarjeta-entra,
+  .carrito-salta,
+  .aviso-entra,
+  .cambio-texto,
+  .al-entrar,
+  .muro-fila {
+    animation: none;
+  }
+  .escena-planta {
+    transition: none;
+  }
+  .muro {
+    overflow-x: auto;
+  }
+}
