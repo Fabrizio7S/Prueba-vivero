@@ -14,13 +14,13 @@ export const vivero = {
   mensajeWhatsApp: "Hola, Vivero Nativa. Quisiera consultar sobre sus productos.",
 
   direccion: {
-    calle: "Casica - Poro Portón",
+    calle: "Casica - Paradero Portón",
     distrito: "Lurín",
     ciudad: "Lima",
     codigoPostal: "15823",
     pais: "PE",
     // Texto que se muestra en la web.
-    textoCompleto: "Casica - Poro Portón, Lurín 15823",
+    textoCompleto: "Casica - Paradero Portón, Lurín 15823",
   },
 
   horario: {
@@ -71,13 +71,8 @@ export const redesSociales = [
   },
   {
     nombre: "TikTok",
-    usuario: "@viveronativa",
-    url: "https://www.tiktok.com/@viveronativa",
-  },
-  {
-    nombre: "YouTube",
-    usuario: "@ViveroNativa",
-    url: "https://www.youtube.com/@ViveroNativa",
+    usuario: "@vivero.gutierrez",
+    url: "https://www.tiktok.com/@vivero.gutierrez",
   },
 ] as const;
 

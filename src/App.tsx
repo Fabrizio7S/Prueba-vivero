@@ -1,47 +1,39 @@
-import Cabecera from "./components/Cabecera.tsx";
-import Hero from "./components/Hero.tsx";
-import Promo from "./components/Promo.tsx";
-import Catalogo from "./components/Catalogo.tsx";
-import Reels from "./components/Reels.tsx";
-import Envios from "./components/Envios.tsx";
-import Visita from "./components/Visita.tsx";
-import Pie from "./components/Pie.tsx";
-import BotonWhatsApp from "./components/BotonWhatsApp.tsx";
-import PaginaPlanta from "./components/PaginaPlanta.tsx";
-import Creditos from "./components/Creditos.tsx";
-import Carrito, { AvisoAgregado } from "./components/Carrito.tsx";
-import { CartProvider } from "./lib/carrito.tsx";
-import { ir, rutaPlanta, useRuta } from "./lib/ruta.ts";
-import type { Plant } from "./types/plant.ts";
+import { Route, Routes } from "react-router-dom";
+import CartDrawer from "./components/cart/CartDrawer";
+import Footer from "./components/layout/Footer";
+import Header from "./components/layout/Header";
+import ScrollToTop from "./components/layout/ScrollToTop";
+import { CartProvider } from "./lib/carrito";
+import CreditsPage from "./pages/CreditsPage";
+import HomePage from "./pages/HomePage";
+import NotFoundPage from "./pages/NotFoundPage";
+import PlantPage from "./pages/PlantPage";
 
-export default function App() {
-  const ruta = useRuta();
-  const slug = ruta.match(/^\/planta\/([\w-]+)\/?$/)?.[1];
-  const verPlanta = (p: Plant) => ir(rutaPlanta(p.slug));
-
+// Estructura de la web: encabezado y footer fijos, y la página según la dirección.
+//   /                 -> portada (HomePage)
+//   /producto/<slug>  -> ficha de una planta (PlantPage)
+//   /creditos         -> autores de las fotos referenciales (CreditsPage)
+//   cualquier otra    -> página no encontrada
+// El carrito (CartProvider + CartDrawer) está disponible en todas las páginas.
+function App() {
   return (
     <CartProvider>
-      <Cabecera />
-      <main>
-        {slug ? (
-          <PaginaPlanta slug={slug} />
-        ) : ruta.replace(/\/$/, "") === "/creditos" ? (
-          <Creditos />
-        ) : (
-          <>
-            <Hero onVerPlanta={verPlanta} />
-            <Catalogo />
-            <Promo />
-            <Reels />
-            <Envios />
-            <Visita />
-          </>
-        )}
+      <main className="min-h-screen bg-crema text-bosque">
+        <ScrollToTop />
+        <Header />
+
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/producto/:slug" element={<PlantPage />} />
+          <Route path="/creditos" element={<CreditsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+
+        <Footer />
+        <CartDrawer />
       </main>
-      <Pie />
-      <BotonWhatsApp oculto={Boolean(slug)} />
-      <AvisoAgregado />
-      <Carrito />
     </CartProvider>
   );
 }
+
+export default App;

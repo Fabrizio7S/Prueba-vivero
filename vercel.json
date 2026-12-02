@@ -1,8 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
-    { "source": "/producto/:slug.html", "destination": "/planta/:slug", "permanent": true },
-    { "source": "/producto/:slug", "destination": "/planta/:slug", "permanent": true }
-  ],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

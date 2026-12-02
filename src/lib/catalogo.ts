@@ -118,10 +118,10 @@ const slugDe = (t: string) => normalizar(t).replace(/[^a-z0-9]+/g, "-").replace(
 const NO_PLANTAS = ["Macetas", "Sustratos y abonos", "Líquidos", "Parantes"];
 // Categorías que por ahora van sin foto (lista con precios). Para darles foto,
 // quítalas de aquí y pon public/categorias/<categoria>.webp o fotos propias.
-export const CATEGORIAS_SIN_FOTO = ["Macetas", "Sustratos y abonos", "Parantes"];
+export const CATEGORIAS_SIN_FOTO = ["Macetas", "Sustratos y abonos", "Líquidos", "Parantes"];
 
 const productos: Plant[] = inventario
-  .filter((i) => !yaIncluidos.has(normalizar(i.nombre)))
+  .filter((i) => !yaIncluidos.has(normalizar(i.nombre)) && (i.categoria ?? "Otros") !== "Otros")
   .map((i): Plant => {
     const categoria = i.categoria ?? "Otros";
     const prices = [...i.precios].sort((a, b) => a - b);
@@ -143,9 +143,9 @@ const productos: Plant[] = inventario
     };
   });
 
-// Todo el catálogo: primero las fotografiadas en el vivero, luego las de foto
-// referencial y al final los demás productos.
-export const catalogo: Plant[] = [...fotografiadas, ...deReferencia, ...productos];
+// Todo el catálogo: primero las fotografiadas en el vivero, luego los demás productos.
+// Las de foto referencial (internet) se excluyen del catálogo público.
+export const catalogo: Plant[] = [...fotografiadas, ...productos];
 
 // Top de ventas en su orden (solo las que se muestran en la web).
 export const bestSellers: Plant[] = masVendidos
@@ -153,7 +153,7 @@ export const bestSellers: Plant[] = masVendidos
   .filter((plant) => plant !== undefined);
 
 // Categorías con al menos un producto, en este orden (las nuevas del Excel van al final).
-const ORDEN_CATEGORIAS = ["Interior", "Flores y exterior", "Palmeras", "Frutales", "Aromáticas", "Macetas", "Sustratos y abonos", "Líquidos", "Parantes", "Otros"];
+const ORDEN_CATEGORIAS = ["Interior", "Flores y exterior", "Palmeras", "Frutales", "Aromáticas", "Macetas", "Sustratos y abonos", "Líquidos", "Parantes"];
 export const categories: string[] = [...new Set(catalogo.map((plant) => plant.category))].sort(
   (a, b) => (ORDEN_CATEGORIAS.indexOf(a) + 1 || 99) - (ORDEN_CATEGORIAS.indexOf(b) + 1 || 99),
 );

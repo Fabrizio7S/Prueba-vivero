@@ -1,18 +1,25 @@
 // Carrito de compras. Vive solo en el navegador del cliente (localStorage):
-// no hay servidor ni base de datos. El pedido completo se envía por WhatsApp
-// al número de src/config/vivero.ts.
+// no hay servidor ni base de datos. El pedido se envía por WhatsApp.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { vivero, whatsappUrl } from "../config/vivero.ts";
-import type { Plant } from "../types/plant.ts";
-import { findPlant } from "./catalogo.ts";
-import { formatPrice } from "./formato.ts";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { vivero, whatsappUrl } from "../config/vivero";
+import type { Plant } from "../types/plant";
+import { findPlant } from "./catalogo";
+import { formatPrice } from "./formato";
 
 const STORAGE_KEY = "vivero-nativa-carrito";
 const MAX_QTY = 99;
 
-// Se guarda qué planta, qué tamaño y cuántas. El precio no: se toma siempre
-// del catálogo actual, así nunca queda un precio viejo.
+// Lo que se guarda: qué planta, qué tamaño y cuántas. El precio no se guarda:
+// se toma siempre del catálogo actual, así nunca queda un precio viejo.
 interface SavedItem {
   slug: string;
   size?: string;
@@ -28,20 +35,12 @@ export interface CartLine {
   subtotal: number;
 }
 
-export interface Agregado {
-  plant: Plant;
-  size?: string;
-  qty: number;
-  vez: number; // cambia en cada agregado (para animaciones)
-}
-
 interface CartContextValue {
   lines: CartLine[];
   count: number;
   total: number;
   hasUnpricedItems: boolean;
   isOpen: boolean;
-  ultimo: Agregado | null;
   open: () => void;
   close: () => void;
   add: (plant: Plant, size?: string, qty?: number) => void;
@@ -70,7 +69,8 @@ function writeStorage(items: SavedItem[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
-    // Sin almacenamiento (modo privado estricto): el carrito funciona mientras la página esté abierta.
+    // Navegador sin almacenamiento (modo privado estricto): el carrito funciona igual
+    // mientras la página esté abierta.
   }
 }
 
@@ -85,7 +85,7 @@ function orderMessage(lines: CartLine[], total: number, hasUnpriced: boolean): s
   const items = lines.map((line) => {
     const name = line.size ? `${line.plant.name} (${line.size})` : line.plant.name;
     const price = line.unitPrice ? formatPrice(line.subtotal) : "precio a consultar";
-    return `• ${line.qty} x ${name}: ${price}`;
+    return `• ${line.qty} × ${name} — ${price}`;
   });
 
   return [
@@ -101,11 +101,21 @@ function orderMessage(lines: CartLine[], total: number, hasUnpriced: boolean): s
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<SavedItem[]>(readStorage);
+  const [items, setItems] = useState<SavedItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [ultimo, setUltimo] = useState<Agregado | null>(null);
 
-  useEffect(() => writeStorage(items), [items]);
+  // Se lee después de mostrar la página, para que el HTML generado al compilar
+  // (carrito vacío) coincida con el primer dibujo en el navegador.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con localStorage
+    setItems(readStorage());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (loaded) writeStorage(items);
+  }, [items, loaded]);
 
   // Otra pestaña cambió el carrito: mantenerlo igual en todas.
   useEffect(() => {
@@ -115,13 +125,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
-
-  // El aviso de "agregado" se va solo.
-  useEffect(() => {
-    if (!ultimo) return;
-    const t = setTimeout(() => setUltimo(null), 3500);
-    return () => clearTimeout(t);
-  }, [ultimo]);
 
   const lines = useMemo<CartLine[]>(
     () =>
@@ -149,18 +152,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const key = lineKey(plant.slug, size);
       const existing = current.find((i) => lineKey(i.slug, i.size) === key);
       if (existing) {
-        return current.map((i) => (i === existing ? { ...i, qty: Math.min(MAX_QTY, i.qty + qty) } : i));
+        return current.map((i) =>
+          i === existing ? { ...i, qty: Math.min(MAX_QTY, i.qty + qty) } : i,
+        );
       }
       return [...current, { slug: plant.slug, size, qty }];
     });
-    setUltimo({ plant, size, qty, vez: Date.now() });
+    setIsOpen(true);
   }, []);
 
   const setQty = useCallback((key: string, qty: number) => {
     setItems((current) =>
       qty <= 0
         ? current.filter((i) => lineKey(i.slug, i.size) !== key)
-        : current.map((i) => (lineKey(i.slug, i.size) === key ? { ...i, qty: Math.min(MAX_QTY, qty) } : i)),
+        : current.map((i) =>
+            lineKey(i.slug, i.size) === key ? { ...i, qty: Math.min(MAX_QTY, qty) } : i,
+          ),
     );
   }, []);
 
@@ -178,11 +185,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       total,
       hasUnpricedItems,
       isOpen,
-      ultimo,
-      open: () => {
-        setUltimo(null);
-        setIsOpen(true);
-      },
+      open: () => setIsOpen(true),
       close: () => setIsOpen(false),
       add,
       setQty,
@@ -190,7 +193,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clear: () => setItems([]),
       whatsappOrderUrl: whatsappUrl(orderMessage(lines, total, hasUnpricedItems)),
     };
-  }, [lines, isOpen, ultimo, add, setQty, remove]);
+  }, [lines, isOpen, add, setQty, remove]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
