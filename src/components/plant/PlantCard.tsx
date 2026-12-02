@@ -129,7 +129,9 @@ function PlantCard({ plant, rank }: PlantCardProps) {
                     width={1200}
                     height={1200}
                     loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 hover:opacity-100"
+                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+                      tilt.on ? "opacity-100" : "opacity-0"
+                    }`}
                   />
                 )}
               </Link>
@@ -223,7 +225,10 @@ function PlantCard({ plant, rank }: PlantCardProps) {
             ) : (
               <button
                 type="button"
-                onClick={() => { add(plant); analytics.addToCart(plant.name, plant.prices[0]); }}
+                onClick={() => {
+                  add(plant);
+                  analytics.addToCart(plant.name, plant.prices[0] ?? 0);
+                }}
                 aria-label={`Agregar ${plant.name} al carrito`}
                 className={roundButton}
               >

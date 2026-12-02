@@ -1,44 +1,34 @@
 # Vivero Nativa — v2
 
-Versión nueva de la web de Vivero Nativa (React + TypeScript + Vite + Tailwind CSS).
-Es una propuesta aparte; la web publicada sigue siendo `C:\Users\leonm\vivero`.
+Web de Vivero Nativa hecha con React, TypeScript, Vite y Tailwind CSS, con prerenderizado estático y SEO por producto.
 
-## Cómo verla
+## Cómo ejecutarla
 
-```
-cd C:\Users\leonm\OneDrive\Documentos\vivero-v2
+```bash
+npm install
 npm run dev
 ```
 
-Abre http://localhost:5173. Para la versión final: `npm run build` (queda en `dist/`).
-Se sube a Vercel igual que la web actual; Vercel detecta Vite y la carpeta `api/` solo.
+Abre `http://localhost:5173`. Para generar la versión de producción (incluye prerender y `sitemap.xml` en `dist/`):
 
-## Orden de la página
+```bash
+npm run build
+```
 
-1. **Portada**: pasan las plantas más pedidas (y otras destacadas) delante del nombre NATIVA.
-2. **Catálogo**: las 54 plantas con buscador, filtros y ficha de cada una.
-3. **Promo del momento**: carrusel de videos. Se oculta sola después de su fecha.
-4. **Más en el vivero**: flores, frutales, macetas, sustratos… con foto por categoría y precios.
-5. **Grabado en el vivero**: los últimos videos del canal de YouTube, automáticos.
-6. **Envíos** y **Visítanos**.
+## Estructura de la portada
 
-## Cambiar cosas comunes
+1. **Portada (`Hero`)**: plantas destacadas pasando frente al nombre `NATIVA`.
+2. **Más vendidos (`BestSellers`)**: top de ventas configurable en `src/data/plantas.ts`.
+3. **Catálogo (`CatalogSection`)**: plantas fotografiadas con filtros por categoría, búsqueda (`?q=`), paginación y lista de precios de macetas, sustratos, líquidos y parantes.
+4. **Contacto (`ContactSection`)**: WhatsApp, ubicación en Lurín y redes sociales.
+5. **Carrito (`CartDrawer`)**: persiste en `localStorage` y envía el pedido armado a WhatsApp.
 
-| Quiero… | Archivo |
+## Cambios comunes
+
+| Quiero… | Archivo / comando |
 | --- | --- |
-| Cambiar las plantas "más pedidas" | `src/data/plantas.ts` (`masVendidos`): cambia la portada y las etiquetas del catálogo |
-| Agregar otras plantas a la portada | `src/components/Hero.tsx` (`DESTACADAS`) |
-| Cambiar la promo o su fecha de fin | `src/data/medios.ts` (`hasta` y `hastaTexto`) y los videos en `public/promo/` |
-| Teléfono, dirección, horario, redes | `src/config/vivero.ts` |
-| Foto de una categoría de "Más en el vivero" | Reemplaza el archivo en `public/categorias/` con el mismo nombre |
-| Precios | El Excel → `src/data/inventario.ts` (igual que en la web actual) |
-
-## Videos de YouTube (automático)
-
-`api/youtube.ts` lee el feed público del canal @ViveroNativa (sin contraseñas ni claves).
-Cuando suben un video nuevo a YouTube, aparece en la web en máximo 30 minutos.
-Si YouTube no responde, la web muestra la última lista guardada en `src/components/Reels.tsx`.
-
-## Carpetas que puedes borrar
-
-`recursos/` y `_to_delete/` (pruebas y archivos viejos).
+| Cambiar las plantas "más vendidas" | `src/data/plantas.ts` (`masVendidos`) |
+| Cambiar las plantas de la portada | `src/components/home/Hero.tsx` (`DESTACADAS`) |
+| Agregar o editar fotos de plantas | Guardar en `public/Web/<slug>-<numero>-<vista>.webp` y ejecutar `npm run fotos` |
+| Actualizar precios y textos desde Excel | Guardar CSV en `recursos/catalogo-excel.csv` y ejecutar `npm run excel` |
+| Teléfono, dirección, horario, redes y SEO | `src/config/vivero.ts` |

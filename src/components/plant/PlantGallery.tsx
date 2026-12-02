@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface PlantGalleryProps {
   images: string[];
@@ -8,7 +8,13 @@ interface PlantGalleryProps {
 function ExpandIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M2 2h5M2 2v5M16 2h-5M16 2v5M2 16h5M2 16v-5M16 16h-5M16 16v-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2 2h5M2 2v5M16 2h-5M16 2v5M2 16h5M2 16v-5M16 16h-5M16 16v-5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -30,38 +36,69 @@ function Lightbox({
   const [anim, setAnim] = useState<{ phase: AnimPhase; dir: 1 | -1 }>({ phase: "enter", dir: 1 });
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, ox: 50, oy: 50, on: false });
   const cardRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const animatingRef = useRef(true);
+  const timersRef = useRef<number[]>([]);
   const total = images.length;
 
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
   useEffect(() => {
-    const t = setTimeout(() => setAnim({ phase: "idle", dir: 1 }), 10);
-    return () => clearTimeout(t);
+    schedule(() => {
+      animatingRef.current = false;
+      setAnim({ phase: "idle", dir: 1 });
+    }, 10);
+
+    const timers = timersRef.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, []);
+
+  const goTo = useCallback(
+    (target: number, dir: 1 | -1) => {
+      if (animatingRef.current || total <= 1) return;
+      const next = ((target % total) + total) % total;
+      animatingRef.current = true;
+      setTilt({ rx: 0, ry: 0, ox: 50, oy: 50, on: false });
+      setAnim({ phase: "exit", dir });
+      schedule(() => {
+        setIndex(next);
+        setAnim({ phase: "enter", dir });
+        schedule(() => {
+          animatingRef.current = false;
+          setAnim({ phase: "idle", dir });
+        }, 350);
+      }, 240);
+    },
+    [total],
+  );
+
+  // Foco, bloqueo de scroll y cierre/navegación por teclado mientras el Lightbox está abierto.
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") navigate(-1);
-      if (e.key === "ArrowRight") navigate(1);
+      if (e.key === "ArrowLeft") goTo(index - 1, -1);
+      if (e.key === "ArrowRight") goTo(index + 1, 1);
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
-
-  function navigate(dir: 1 | -1) {
-    if (anim.phase !== "idle") return;
-    setTilt({ rx: 0, ry: 0, ox: 50, oy: 50, on: false });
-    setAnim({ phase: "exit", dir });
-    setTimeout(() => {
-      setIndex((i) => (i + dir + total) % total);
-      setAnim({ phase: "enter", dir });
-      setTimeout(() => setAnim({ phase: "idle", dir }), 350);
-    }, 240);
-  }
+    return () => document.removeEventListener("keydown", onKey);
+  }, [index, goTo, onClose]);
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (anim.phase !== "idle" || !cardRef.current) return;
@@ -89,16 +126,17 @@ function Lightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Galería de ${name}`}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex items-center justify-center outline-none"
       style={{ opacity: isEntering ? 0 : 1, transition: "opacity 0.35s ease" }}
       onClick={onClose}
     >
       {/* ── Fondo: imagen actual muy desenfocada + oscurecida = profundidad de ambiente ── */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{ overflow: "hidden" }}
-      >
+      <div aria-hidden="true" className="absolute inset-0" style={{ overflow: "hidden" }}>
         <img
           src={images[index]}
           alt=""
@@ -134,13 +172,17 @@ function Lightbox({
 
       {/* ── UI: dots + contador + cerrar ── */}
       {total > 1 && (
-        <div className="absolute top-5 left-1/2 z-30 -translate-x-1/2 flex items-center gap-2 rounded-full bg-black/30 px-4 py-1.5 backdrop-blur-md">
-          {images.map((_, i) => (
+        <div className="absolute left-1/2 top-5 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/30 px-4 py-1.5 backdrop-blur-md">
+          {images.map((image, i) => (
             <button
-              key={i}
+              key={image}
               type="button"
-              onClick={(e) => { e.stopPropagation(); if (i !== index) navigate(i > index ? 1 : -1); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (i !== index) goTo(i, i > index ? 1 : -1);
+              }}
               aria-label={`Foto ${i + 1}`}
+              aria-current={i === index ? "true" : undefined}
               className={`rounded-full transition-all duration-300 ${
                 i === index ? "h-2 w-7 bg-white" : "h-2 w-2 bg-white/35 hover:bg-white/60"
               }`}
@@ -157,7 +199,7 @@ function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Cerrar"
-        className="absolute left-5 top-5 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition duration-300 hover:bg-white/20 hover:rotate-90 focus-visible:outline-2 focus-visible:outline-white"
+        className="absolute left-5 top-5 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition duration-300 hover:rotate-90 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
       >
         <span className="text-xl leading-none">×</span>
       </button>
@@ -260,17 +302,23 @@ function Lightbox({
         <>
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); navigate(-1); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              goTo(index - 1, -1);
+            }}
             aria-label="Foto anterior"
-            className="absolute left-5 top-1/2 z-30 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-full bg-black/30 text-2xl text-white backdrop-blur-md transition duration-200 hover:bg-white/20 hover:scale-110 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute left-5 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-2xl text-white backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
           >
             ‹
           </button>
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); navigate(1); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              goTo(index + 1, 1);
+            }}
             aria-label="Foto siguiente"
-            className="absolute right-5 top-1/2 z-30 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-full bg-black/30 text-2xl text-white backdrop-blur-md transition duration-200 hover:bg-white/20 hover:scale-110 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute right-5 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-2xl text-white backdrop-blur-md transition duration-200 hover:scale-110 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
           >
             ›
           </button>

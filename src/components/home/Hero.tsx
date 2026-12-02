@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { whatsappUrl } from "../../config/vivero";
 import { masVendidos } from "../../data/plantas";
+import { analytics } from "../../lib/analytics";
 import { findPlant } from "../../lib/catalogo";
 import { formatPriceLabel } from "../../lib/formato";
 import { SECTION_IDS } from "../../lib/scroll";
@@ -35,22 +36,20 @@ const plantas: PlantaPortada[] = DESTACADAS.flatMap(({ slug, foto }) => {
 
 // Portada: el nombre NATIVA gigante detrás y las plantas que crecen una tras otra.
 function Hero() {
-  const [actual, setActual] = useState(-1); // -1: aún no entra la primera
+  const [actual, setActual] = useState(0);
   const [pausa, setPausa] = useState(false);
   const [quieto, setQuieto] = useState(false); // prefers-reduced-motion
 
-  // Entrada de la primera planta (y preferencia de "menos movimiento").
+  // Detecta la preferencia del sistema de "menos movimiento".
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- preferencia del sistema
-    setQuieto(reduce);
-    const t = setTimeout(() => setActual(0), reduce ? 0 : 150);
-    return () => clearTimeout(t);
+    if (reduce) setQuieto(true);
   }, []);
 
   // Cambio automático.
   useEffect(() => {
-    if (actual < 0 || pausa || quieto) return;
+    if (pausa || quieto || plantas.length < 2) return;
     const t = setTimeout(
       () => setActual((i) => (i + 1) % plantas.length),
       DURACION + (actual === 0 ? 900 : 0),
@@ -65,7 +64,7 @@ function Hero() {
     return () => document.removeEventListener("visibilitychange", vis);
   }, []);
 
-  const planta = plantas[Math.max(actual, 0)];
+  const planta = plantas[actual];
 
   return (
     <section
@@ -140,6 +139,7 @@ function Hero() {
                 href={whatsappUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => analytics.whatsappClick("hero")}
                 className="inline-flex min-h-12 items-center gap-2 rounded-full bg-crema px-6 font-semibold text-bosque ring-1 ring-bosque/15 transition hover:ring-bosque/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800"
               >
                 <WhatsAppIcon className="h-5 w-5" />

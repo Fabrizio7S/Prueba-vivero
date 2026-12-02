@@ -27,3 +27,4 @@ dist-ssr
 # Material de trabajo (no se sube a la web)
 recursos/
 _to_delete/
+.claude/

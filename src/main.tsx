@@ -18,7 +18,8 @@ const app = (
 // lo "activa" sin volver a dibujarlo: la página se ve completa desde el primer momento.
 // Si no coincide (p. ej. una dirección inexistente o una búsqueda ?q=), se dibuja de cero.
 const prerenderedPath = container.dataset.ssr;
-const canHydrate = prerenderedPath === window.location.pathname && !window.location.search;
+const hasSearchQuery = new URLSearchParams(window.location.search).has("q");
+const canHydrate = prerenderedPath === window.location.pathname && !hasSearchQuery;
 
 if (canHydrate) {
   hydrateRoot(container, app);

@@ -48,12 +48,6 @@ export const ArrowRightIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const ArrowDownIcon = (props: IconProps) => (
-  <Icon strokeWidth={2} {...props}>
-    <path d="M12 5v14M6 13l6 6 6-6" />
-  </Icon>
-);
-
 export const TruckIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M3 6.5h11v9H3zM14 9.5h3.5L21 13v2.5h-7z" />

@@ -161,7 +161,7 @@ export function productSeo(plant: Plant): PageSeo {
         "@type": "Product",
         name: plant.name,
         description: plant.description || undefined,
-        image: images,
+        image: images.length > 0 ? images : [SHARE_IMAGE],
         url,
         category: plant.category,
         brand: { "@type": "Brand", name: SITE_NAME },
@@ -176,16 +176,6 @@ export function productSeo(plant: Plant): PageSeo {
         ],
       },
     ],
-  };
-}
-
-export function creditsSeo(): PageSeo {
-  return {
-    ...homeSeo(),
-    path: "/creditos",
-    title: `Créditos de fotos | ${SITE_NAME}`,
-    description: "Autores y licencias de las fotos referenciales del catálogo de Vivero Nativa.",
-    jsonLd: [],
   };
 }
 
@@ -246,13 +236,20 @@ export function renderSitemap(lastmod: string): string {
   ];
 
   const urls = pages
-    .map(
-      (page) => `  <url>
-    <loc>${page.loc}</loc>
-    <lastmod>${lastmod}</lastmod>
-${page.images.map((img) => `    <image:image><image:loc>${img}</image:loc></image:image>`).join("\n")}
-  </url>`,
-    )
+    .map((page) => {
+      const imageLines = page.images
+        .map((img) => `    <image:image><image:loc>${img}</image:loc></image:image>`)
+        .join("\n");
+      return [
+        "  <url>",
+        `    <loc>${page.loc}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+        imageLines,
+        "  </url>",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
     .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>

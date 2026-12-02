@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { mapsUrl, vivero, whatsappUrl } from "../../config/vivero";
+import { analytics } from "../../lib/analytics";
 import { SECTION_IDS } from "../../lib/scroll";
 import { WhatsAppIcon } from "../ui/icons";
 import SocialLinks from "../ui/SocialLinks";
@@ -70,7 +71,13 @@ function Footer() {
               </a>
             </li>
             <li>
-              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={`${footerLink} gap-2`}>
+              <a
+                href={whatsappUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => analytics.whatsappClick("footer")}
+                className={`${footerLink} gap-2`}
+              >
                 <WhatsAppIcon className="h-4 w-4" />
                 {vivero.telefonoVisible}
               </a>
@@ -91,10 +98,7 @@ function Footer() {
           © {currentYear} {vivero.nombre}. Todos los derechos reservados.
         </p>
         <p>
-          {vivero.direccion.distrito}, {vivero.direccion.ciudad} · Perú ·{" "}
-          <Link to="/creditos" className="underline underline-offset-2 hover:text-white">
-            Créditos de fotos
-          </Link>
+          {vivero.direccion.distrito}, {vivero.direccion.ciudad} · Perú
         </p>
       </div>
     </footer>

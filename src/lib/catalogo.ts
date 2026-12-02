@@ -6,14 +6,13 @@
 import { fotosPorPlanta } from "../data/fotos.ts";
 import { inventario } from "../data/inventario.ts";
 import { masVendidos, plantas } from "../data/plantas.ts";
-import { referenciales } from "../data/referenciales.ts";
 import type { ItemInventario, Plant, PlantaDatos, PlantSize } from "../types/plant.ts";
 
 const normalizar = (texto: string) =>
   texto
     .toLocaleLowerCase("es")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
 const porNombre = new Map(inventario.map((item) => [normalizar(item.nombre), item]));
@@ -79,51 +78,17 @@ const fotografiadas: Plant[] = plantas
   })
   .filter((plant) => plant.images.length > 0);
 
-// Plantas del Excel que aún no tienen fotos propias (data/referenciales.ts):
-// usan una foto referencial de Wikimedia Commons, o el aviso "Foto pronto".
-const SIN_FOTO = "/Web/ref/sin-foto.webp";
-const SIN_TEXTO = "Escríbenos por WhatsApp y te contamos cómo cuidarla.";
-
-const deReferencia: Plant[] = referenciales.flatMap((r): Plant[] => {
-  const excel = porNombre.get(normalizar(r.nombre));
-  if (!excel) return [];
-  const prices = [...excel.precios].sort((a, b) => a - b);
-  const propias = r.fotosDe ? fotosPorPlanta[r.fotosDe] : undefined;
-  return [
-    {
-      slug: r.slug,
-      name: r.nombre,
-      category: excel.categoria ?? "Otros",
-      prices,
-      sizes: tamanos(prices, excel.tamanos),
-      images: propias ?? [r.foto ?? SIN_FOTO],
-      shipsNationwide: true,
-      scientificName: excel.nombreCientifico,
-      description: excel.descripcion ?? SIN_TEXTO,
-      light: excel.luz ?? SIN_TEXTO,
-      watering: excel.riego ?? SIN_TEXTO,
-      height: excel.altura,
-      careTips: excel.cuidados ?? [],
-      referencial: !propias,
-      credito: propias ? undefined : r.credito,
-    },
-  ];
-});
-
-// Todo lo demás del Excel (macetas, sustratos, líquidos, parantes…): usa la foto
-// de su categoría (public/categorias/<categoria>.webp).
-const yaIncluidos = new Set([...fotografiadas, ...deReferencia].flatMap((p) => [normalizar(p.name)]));
+// Productos del Excel que no son plantas (macetas, sustratos, líquidos, parantes):
+// se muestran como lista de precios.
+const yaIncluidos = new Set(fotografiadas.map((p) => normalizar(p.name)));
 for (const planta of plantas) for (const nombre of planta.nombresEnInventario ?? []) yaIncluidos.add(normalizar(nombre));
 const slugDe = (t: string) => normalizar(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const NO_PLANTAS = ["Macetas", "Sustratos y abonos", "Líquidos", "Parantes"];
-// Categorías que por ahora van sin foto (lista con precios). Para darles foto,
-// quítalas de aquí y pon public/categorias/<categoria>.webp o fotos propias.
-export const CATEGORIAS_SIN_FOTO = ["Macetas", "Sustratos y abonos", "Líquidos", "Parantes"];
 
 const productos: Plant[] = inventario
-  .filter((i) => !yaIncluidos.has(normalizar(i.nombre)) && (i.categoria ?? "Otros") !== "Otros")
+  .filter((i) => !yaIncluidos.has(normalizar(i.nombre)) && NO_PLANTAS.includes(i.categoria ?? ""))
   .map((i): Plant => {
-    const categoria = i.categoria ?? "Otros";
+    const categoria = i.categoria!;
     const prices = [...i.precios].sort((a, b) => a - b);
     return {
       slug: slugDe(i.nombre),
@@ -131,7 +96,7 @@ const productos: Plant[] = inventario
       category: categoria,
       prices,
       sizes: tamanos(prices, i.tamanos),
-      images: CATEGORIAS_SIN_FOTO.includes(categoria) ? [] : [`/categorias/${slugDe(categoria)}.webp`],
+      images: [],
       shipsNationwide: true,
       scientificName: i.nombreCientifico,
       description: i.descripcion ?? "Pregúntanos por WhatsApp por medidas, colores y disponibilidad.",
@@ -139,12 +104,11 @@ const productos: Plant[] = inventario
       watering: i.riego ?? "",
       height: i.altura,
       careTips: i.cuidados ?? [],
-      esProducto: NO_PLANTAS.includes(categoria) || !i.luz,
+      esProducto: true,
     };
   });
 
-// Todo el catálogo: primero las fotografiadas en el vivero, luego los demás productos.
-// Las de foto referencial (internet) se excluyen del catálogo público.
+// Todo el catálogo: primero las plantas fotografiadas en el vivero, luego los demás productos.
 export const catalogo: Plant[] = [...fotografiadas, ...productos];
 
 // Top de ventas en su orden (solo las que se muestran en la web).

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import PlantGallery from "../components/plant/PlantGallery";
 import ShippingBadge from "../components/plant/ShippingBadge";
@@ -6,6 +6,7 @@ import SizePicker from "../components/plant/SizePicker";
 import { CartIcon, DropIcon, SunIcon } from "../components/ui/icons";
 import { vivero } from "../config/vivero";
 import { usePageSeo } from "../hooks/usePageSeo";
+import { analytics } from "../lib/analytics";
 import { useCart } from "../lib/carrito";
 import { findPlant } from "../lib/catalogo";
 import { formatPrice, formatPriceLabel, productWhatsAppUrl } from "../lib/formato";
@@ -36,7 +37,12 @@ function PlantDetail({ plant }: { plant: Plant }) {
   const [sizeIndex, setSizeIndex] = useState(0);
   const { add } = useCart();
   const size = plant.sizes[sizeIndex];
+  const currentPrice = size?.price ?? plant.prices[0] ?? 0;
   const price = size ? formatPrice(size.price) : formatPriceLabel(plant.prices);
+
+  useEffect(() => {
+    analytics.viewProduct(plant.name, plant.prices[0]);
+  }, [plant.name, plant.prices]);
 
   return (
     <article className="mt-6 grid gap-8 rounded-3xl border border-green-900/10 bg-white p-5 shadow-sm sm:p-8 md:grid-cols-2 md:gap-10 lg:p-10">
@@ -64,7 +70,9 @@ function PlantDetail({ plant }: { plant: Plant }) {
           <SizePicker sizes={plant.sizes} selected={sizeIndex} onSelect={setSizeIndex} />
         )}
 
-        <p className="mt-3 text-sm font-medium text-gray-600">{vivero.textos.notaPrecio}</p>
+        {!plant.esProducto && (
+          <p className="mt-3 text-sm font-medium text-gray-600">{vivero.textos.notaPrecio}</p>
+        )}
 
         {plant.shipsNationwide && (
           <div className="mt-4">
@@ -75,7 +83,10 @@ function PlantDetail({ plant }: { plant: Plant }) {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="button"
-            onClick={() => add(plant, size?.label)}
+            onClick={() => {
+              add(plant, size?.label);
+              analytics.addToCart(plant.name, currentPrice);
+            }}
             className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-bosque px-6 py-3 font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-hoja hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800"
           >
             <CartIcon className="h-5 w-5" />
@@ -86,6 +97,7 @@ function PlantDetail({ plant }: { plant: Plant }) {
             href={productWhatsAppUrl(plant.name, size)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => analytics.whatsappClick("product_page")}
             className="inline-flex min-h-12 items-center justify-center rounded-full border border-bosque px-6 py-3 text-center font-semibold text-bosque transition duration-200 hover:bg-bosque hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800"
           >
             Comprar por WhatsApp
@@ -96,28 +108,6 @@ function PlantDetail({ plant }: { plant: Plant }) {
         </div>
 
         {plant.description && <p className="mt-7 leading-7 text-gray-600">{plant.description}</p>}
-
-        {plant.referencial && (
-          <p className="mt-4 rounded-2xl bg-lino p-4 text-sm leading-6 text-gray-600">
-            <span className="font-semibold text-bosque">Foto referencial:</span> así luce esta
-            especie. La planta que recibes puede variar en tamaño y forma.
-            {plant.credito && (
-              <>
-                {" "}
-                Foto de{" "}
-                <a
-                  href={plant.credito.fuente}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-2"
-                >
-                  {plant.credito.autor || "Wikimedia Commons"}
-                </a>{" "}
-                ({plant.credito.licencia}).
-              </>
-            )}
-          </p>
-        )}
 
         {!plant.esProducto && (plant.light || plant.watering) && (
           <div className="mt-6 grid gap-3">

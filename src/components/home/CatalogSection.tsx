@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { analytics } from "../../lib/analytics";
 import { useCart } from "../../lib/carrito";
 import { catalogo, categories as plantCategories } from "../../lib/catalogo";
 import { formatPriceLabel, normalize } from "../../lib/formato";
@@ -32,7 +33,10 @@ function PriceListRow({ plant, showCategory }: { plant: Plant; showCategory: boo
       {canQuickAdd ? (
         <button
           type="button"
-          onClick={() => add(plant)}
+          onClick={() => {
+            add(plant);
+            analytics.addToCart(plant.name, plant.prices[0] ?? 0);
+          }}
           aria-label={`Agregar ${plant.name} al carrito`}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-menta text-bosque transition hover:bg-bosque hover:text-crema focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
         >
@@ -50,7 +54,7 @@ function PriceListRow({ plant, showCategory }: { plant: Plant; showCategory: boo
   );
 }
 
-// "Todo el catálogo": filtros por categoría, búsqueda (desde el encabezado) y "Ver más".
+// "Todo el catálogo": filtros por categoría, búsqueda (desde el encabezado) y paginación.
 function CatalogSection() {
   // La búsqueda vive en la URL (?q=) porque el buscador está en el encabezado.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -101,10 +105,7 @@ function CatalogSection() {
       id={SECTION_IDS.catalogo}
       className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:px-6 sm:py-16"
     >
-      <section
-        aria-labelledby="catalogo-title"
-        className="scroll-mt-28"
-      >
+      <section aria-labelledby="catalogo-title" className="scroll-mt-28">
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-5">
           <div>
             <h2
@@ -153,7 +154,16 @@ function CatalogSection() {
             )}
 
             {totalPages > 1 && (
-              <Pagination page={page} total={totalPages} onChange={(p) => { setPageState({ page: p, key: filterKey }); document.getElementById(SECTION_IDS.catalogo)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+              <Pagination
+                page={page}
+                total={totalPages}
+                onChange={(p) => {
+                  setPageState({ page: p, key: filterKey });
+                  document
+                    .getElementById(SECTION_IDS.catalogo)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
             )}
 
             {/* Macetas, sustratos, líquidos y parantes: sin foto, como lista de precios. */}
@@ -217,7 +227,7 @@ function Pagination({ page, total, onChange }: { page: number; total: number; on
         active
           ? "bg-bosque text-crema"
           : disabled
-            ? "cursor-not-allowed opacity-30 text-bosque"
+            ? "cursor-not-allowed text-bosque opacity-30"
             : "text-bosque hover:bg-bosque/10"
       }`}
     >
@@ -230,7 +240,7 @@ function Pagination({ page, total, onChange }: { page: number; total: number; on
       {btn("←", page - 1, false, page === 0)}
       {pages.map((p, i) =>
         p === "…" ? (
-          <span key={`ellipsis-${i}`} className="flex h-10 w-6 items-center justify-center text-bosque/40 select-none">
+          <span key={`ellipsis-${i}`} className="flex h-10 w-6 select-none items-center justify-center text-bosque/40">
             …
           </span>
         ) : (
