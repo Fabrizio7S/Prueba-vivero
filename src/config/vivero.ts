@@ -56,13 +56,18 @@ export const vivero = {
   },
 } as const;
 
-// Redes sociales: aparecen en la portada, en contacto y en el footer.
-// El ícono se elige por el nombre (Instagram, Facebook o TikTok).
+// Redes sociales: aparecen en contacto, en el footer y en los datos estructurados (SEO).
+// El ícono se elige por el nombre (Instagram, TikTok, Facebook o YouTube).
 export const redesSociales = [
   {
     nombre: "Instagram",
     usuario: "@viveronativaoficial",
-    url: "https://www.instagram.com/viveronativaoficial/",
+    url: "https://www.instagram.com/viveronativaoficial",
+  },
+  {
+    nombre: "TikTok",
+    usuario: "@viveronativa",
+    url: "https://www.tiktok.com/@viveronativa",
   },
   {
     nombre: "Facebook",
@@ -70,9 +75,9 @@ export const redesSociales = [
     url: "https://www.facebook.com/ViveroNativaoficial",
   },
   {
-    nombre: "TikTok",
-    usuario: "@vivero.gutierrez",
-    url: "https://www.tiktok.com/@vivero.gutierrez",
+    nombre: "YouTube",
+    usuario: "@ViveroNativa",
+    url: "https://www.youtube.com/@ViveroNativa",
   },
 ] as const;
 

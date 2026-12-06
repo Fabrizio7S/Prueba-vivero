@@ -2088,7 +2088,7 @@ export const inventario: ItemInventario[] = [
   },
   {
     "categoria": "Frutales",
-    "nombre": "Palta Hazz",
+    "nombre": "Palta Hass",
     "precios": [
       15
     ],
@@ -3336,6 +3336,62 @@ export const inventario: ItemInventario[] = [
     "nombre": "Maceta Jazmín #10",
     "precios": [
       20
+    ]
+  },
+  {
+    "categoria": "Flores y exterior",
+    "nombre": "Papiro",
+    "precios": [
+      20
+    ]
+  },
+  {
+    "categoria": "Interior",
+    "nombre": "Lengua Plateada",
+    "precios": [
+      20
+    ]
+  },
+  {
+    "categoria": "Interior",
+    "nombre": "Panchita",
+    "precios": [
+      35
+    ]
+  },
+  {
+    "categoria": "Interior",
+    "nombre": "Filodendro Oreja de Elefante",
+    "precios": [
+      35
+    ]
+  },
+  {
+    "categoria": "Flores y exterior",
+    "nombre": "Chabelita",
+    "precios": [
+      2
+    ]
+  },
+  {
+    "categoria": "Interior",
+    "nombre": "Monstera Borsigiana",
+    "precios": [
+      65
+    ]
+  },
+  {
+    "categoria": "Interior",
+    "nombre": "Alocasia Macrorriza Pequeña",
+    "precios": [
+      15
+    ]
+  },
+  {
+    "categoria": "Flores y exterior",
+    "nombre": "Croton Grande",
+    "precios": [
+      30
     ]
   }
 ];

@@ -7,6 +7,7 @@
 // Para cambiar el formato del título de las plantas: productSeo().
 
 import { mapsUrl, redesSociales, vivero as datosVivero } from "../config/vivero.ts";
+import { paginasSeo, type PaginaSeo } from "../data/paginasSeo.ts";
 import type { Plant } from "../types/plant.ts";
 import { catalogo } from "./catalogo.ts";
 
@@ -25,7 +26,8 @@ export const HOME_KEYWORDS = [
   "vivero en Lima",
   "venta de plantas en Lima",
   "plantas de interior",
-  "plantas con envío a todo el Perú",
+  "plantas con envío a provincia",
+  "regalos corporativos con plantas",
 ].join(", ");
 
 export interface PageSeo {
@@ -134,17 +136,13 @@ export function productSeo(plant: Plant): PageSeo {
             seller: { "@id": viveroId },
           };
 
-  // Nombre del producto al inicio (es lo que busca la gente). Google muestra unos
-  // 60 caracteres: se usa la versión más completa que quepa. Las macetas,
-  // sustratos, etc. no llevan "cuidados".
-  const cuidados = plant.esProducto ? "" : " y cuidados";
-  const title =
-    [
-      `${plant.name}: precio en Lima${cuidados} | ${SITE_NAME}`,
-      `${plant.name}: precio${cuidados} | ${SITE_NAME}`,
-    ].find((option) => option.length <= 60) ?? `${plant.name} | ${SITE_NAME}`;
-
+  // Formato SEO local: "Anturio Rojo en Lima | Vivero Nativa" (si supera 60 caracteres,
+  // cae a "<Nombre> | Vivero Nativa" para que Google no lo corte).
   const { distrito, ciudad } = datosVivero.direccion;
+  const title =
+    [`${plant.name} en ${ciudad} | ${SITE_NAME}`, `${plant.name} | ${SITE_NAME}`].find(
+      (option) => option.length <= 60,
+    ) ?? `${plant.name} | ${SITE_NAME}`;
 
   return {
     path: `/producto/${plant.slug}`,
@@ -176,6 +174,59 @@ export function productSeo(plant: Plant): PageSeo {
         ],
       },
     ],
+  };
+}
+
+export function landingSeo(page: PaginaSeo): PageSeo {
+  const url = absolute(page.path);
+  const image = absolute(page.heroImage);
+
+  const jsonLd: Record<string, unknown>[] = [
+    page.serviceType
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: page.h1,
+          serviceType: page.serviceType,
+          description: page.seoDescription,
+          url,
+          provider: { "@id": viveroId },
+          areaServed: { "@type": "Country", name: "Perú" },
+        }
+      : { "@context": "https://schema.org", ...viveroSchema },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: page.navLabel, item: url },
+      ],
+    },
+  ];
+
+  if (page.faqs.length > 0) {
+    jsonLd.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: page.faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
+  return {
+    path: page.path,
+    title: page.seoTitle,
+    description: truncate(page.seoDescription),
+    image,
+    imageAlt: page.heroImageAlt,
+    type: "website",
+    jsonLd,
   };
 }
 
@@ -223,12 +274,14 @@ export function renderHead(seo: PageSeo): string {
   return lines.filter(Boolean).join("\n    ");
 }
 
-// Mapa del sitio. Las plantas nuevas se añaden solas: basta con agregarlas a
-// src/data/plantas.ts y poner sus fotos en public/Web. Para una página nueva
-// (por ejemplo /nosotros), añádela a la lista `pages` de esta función.
+// Mapa del sitio. Las plantas nuevas y páginas SEO se añaden solas.
 export function renderSitemap(lastmod: string): string {
   const pages = [
     { loc: `${SITE_URL}/`, images: [SHARE_IMAGE] },
+    ...paginasSeo.map((page) => ({
+      loc: absolute(page.path),
+      images: [absolute(page.heroImage)],
+    })),
     ...catalogo.map((plant) => ({
       loc: absolute(`/producto/${plant.slug}`),
       images: plant.images.map(absolute),

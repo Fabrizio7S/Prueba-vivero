@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { paginasSeo } from "./src/data/paginasSeo.ts";
 import { catalogo, precioManualDistinto, sinExcel } from "./src/lib/catalogo.ts";
-import { homeSeo, productSeo, renderHead, renderSitemap, type PageSeo } from "./src/lib/seo.ts";
+import { homeSeo, landingSeo, productSeo, renderHead, renderSitemap, type PageSeo } from "./src/lib/seo.ts";
 
 // Escribe título, descripción, Open Graph y datos estructurados en el <head>.
 function fillHead(html: string, seo: PageSeo): string {
@@ -16,7 +17,8 @@ function fillHead(html: string, seo: PageSeo): string {
 
 // SEO al compilar (`npm run build`):
 // - Portada: datos SEO en index.html.
-// - Una página HTML por planta (dist/producto/<slug>.html) con sus propios datos SEO.
+// - Páginas SEO locales (dist/<slug>.html).
+// - Una página HTML por producto (dist/producto/<slug>.html) con sus propios datos SEO.
 // - sitemap.xml con todas las páginas.
 // Después, scripts/prerender.mjs pone dentro de cada página el diseño completo.
 function seoPlugin(): Plugin {
@@ -38,6 +40,13 @@ function seoPlugin(): Plugin {
       const template = readFileSync(join(outDir, "index.html"), "utf8");
       mkdirSync(join(outDir, "producto"), { recursive: true });
 
+      for (const page of paginasSeo) {
+        writeFileSync(
+          join(outDir, `${page.slug}.html`),
+          fillHead(template, landingSeo(page)),
+        );
+      }
+
       for (const plant of catalogo) {
         writeFileSync(
           join(outDir, "producto", `${plant.slug}.html`),
@@ -48,7 +57,9 @@ function seoPlugin(): Plugin {
       const today = new Date().toISOString().slice(0, 10);
       writeFileSync(join(outDir, "sitemap.xml"), renderSitemap(today));
 
-      console.log(`SEO: ${catalogo.length} páginas de plantas y sitemap.xml generados.`);
+      console.log(
+        `SEO: ${paginasSeo.length} páginas locales, ${catalogo.length} productos y sitemap.xml generados.`,
+      );
 
       // Avisos para revisar el Excel.
       if (sinExcel.length) console.warn(`No están en el Excel: ${sinExcel.join(", ")}`);

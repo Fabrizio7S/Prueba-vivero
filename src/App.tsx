@@ -3,15 +3,20 @@ import CartDrawer from "./components/cart/CartDrawer";
 import Footer from "./components/layout/Footer";
 import Header from "./components/layout/Header";
 import ScrollToTop from "./components/layout/ScrollToTop";
+import { paginasSeo } from "./data/paginasSeo";
 import { CartProvider } from "./lib/carrito";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PlantPage from "./pages/PlantPage";
+import SeoLandingPage from "./pages/SeoLandingPage";
 
 // Estructura de la web: encabezado y footer fijos, y la página según la dirección.
-//   /                 -> portada (HomePage)
-//   /producto/<slug>  -> ficha de una planta (PlantPage)
-//   cualquier otra    -> página no encontrada
+//   /                                -> portada (HomePage)
+//   /producto/<slug>                 -> ficha de una planta (PlantPage)
+//   /vivero-en-lurin                 -> página SEO local
+//   /plantas-con-envio-a-provincia   -> página SEO envíos
+//   /regalos-corporativos-con-plantas -> página SEO empresas
+//   cualquier otra                   -> página no encontrada
 // El carrito (CartProvider + CartDrawer) está disponible en todas las páginas.
 function App() {
   return (
@@ -24,6 +29,13 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/producto/:slug" element={<PlantPage />} />
+            {paginasSeo.map((page) => (
+              <Route
+                key={page.slug}
+                path={page.path}
+                element={<SeoLandingPage page={page} />}
+              />
+            ))}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

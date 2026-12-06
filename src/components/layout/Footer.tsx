@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { mapsUrl, vivero, whatsappUrl } from "../../config/vivero";
+import { paginasSeo } from "../../data/paginasSeo";
 import { analytics } from "../../lib/analytics";
 import { SECTION_IDS } from "../../lib/scroll";
 import { WhatsAppIcon } from "../ui/icons";
@@ -16,12 +17,12 @@ function FooterTitle({ children }: { children: string }) {
   );
 }
 
-// Pie de página: marca y redes, navegación, contacto y envíos.
+// Pie de página: marca y redes, navegación, servicios (SEO local) y contacto.
 // Los textos y datos de contacto se cambian en src/config/vivero.ts.
 function Footer() {
   return (
     <footer className="bg-bosque px-4 pt-12 text-crema sm:px-6 sm:pt-16">
-      <div className="mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1.2fr_1fr] lg:gap-12">
+      <div className="mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1fr_1.2fr] lg:gap-12">
         <div>
           <Link
             to="/"
@@ -62,6 +63,19 @@ function Footer() {
           </ul>
         </nav>
 
+        <nav aria-label="Servicios">
+          <FooterTitle>Servicios</FooterTitle>
+          <ul className="mt-4 space-y-1">
+            {paginasSeo.map((page) => (
+              <li key={page.slug}>
+                <Link to={page.path} className={footerLink}>
+                  {page.navLabel}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div>
           <FooterTitle>Contacto</FooterTitle>
           <ul className="mt-4 space-y-3 text-[15px] leading-6 text-crema/80">
@@ -84,11 +98,6 @@ function Footer() {
             </li>
             <li>{vivero.horario.texto}</li>
           </ul>
-        </div>
-
-        <div>
-          <FooterTitle>Envíos</FooterTitle>
-          <p className="mt-4 text-[15px] leading-7 text-crema/80">{vivero.textos.envios}</p>
         </div>
       </div>
 

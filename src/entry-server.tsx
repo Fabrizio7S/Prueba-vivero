@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
+import { paginasSeo } from "./data/paginasSeo";
 import { catalogo } from "./lib/catalogo";
 
 export function render(url: string): string {
@@ -18,8 +19,9 @@ export function render(url: string): string {
   );
 }
 
-// Direcciones que se generan como HTML: la portada y una por planta.
+// Direcciones que se generan como HTML: portada, páginas SEO locales y una por producto.
 export const routes: string[] = [
   "/",
+  ...paginasSeo.map((page) => page.path),
   ...catalogo.map((plant) => `/producto/${plant.slug}`),
 ];
