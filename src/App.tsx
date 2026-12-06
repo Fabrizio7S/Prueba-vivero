@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import CartDrawer from "./components/cart/CartDrawer";
+import Chatbot from "./components/chatbot/Chatbot";
 import Footer from "./components/layout/Footer";
 import Header from "./components/layout/Header";
 import ScrollToTop from "./components/layout/ScrollToTop";
@@ -42,6 +43,7 @@ function App() {
 
         <Footer />
         <CartDrawer />
+        <Chatbot />
       </div>
     </CartProvider>
   );
