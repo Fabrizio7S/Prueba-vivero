@@ -56,6 +56,11 @@ function Footer() {
               </a>
             </li>
             <li>
+              <Link to="/blog" className={footerLink}>
+                Blog de cuidados
+              </Link>
+            </li>
+            <li>
               <a href={`/#${SECTION_IDS.contacto}`} className={footerLink}>
                 Contacto
               </a>

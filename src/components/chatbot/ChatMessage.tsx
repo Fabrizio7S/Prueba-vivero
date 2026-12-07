@@ -1,6 +1,7 @@
+import { Link } from "react-router-dom";
 import { analytics } from "../../lib/analytics";
 import type { ChatMessageData, QuickReply } from "../../types/chatbot";
-import { LeafIcon, MapPinIcon, WhatsAppIcon } from "../ui/icons";
+import { ArrowRightIcon, LeafIcon, MapPinIcon, WhatsAppIcon } from "../ui/icons";
 import ProductRecommendation from "./ProductRecommendation";
 import QuickReplies from "./QuickReplies";
 
@@ -64,31 +65,44 @@ function ChatMessage({
 
           {message.actionLinks && message.actionLinks.length > 0 && (
             <div className="mt-3 flex flex-col gap-1.5">
-              {message.actionLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    if (link.kind === "whatsapp" && link.analyticsSource) {
-                      analytics.whatsappClick(link.analyticsSource);
+              {message.actionLinks.map((link) =>
+                link.kind === "blog" ? (
+                  <Link
+                    key={link.label}
+                    to={link.href}
+                    onClick={onNavigateProduct}
+                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-hoja/25 bg-menta/75 px-3.5 py-1.5 text-xs font-semibold text-bosque transition hover:border-bosque hover:bg-bosque hover:text-crema focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
+                  >
+                    <LeafIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="text-center leading-snug">{link.label}</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5 shrink-0" />
+                  </Link>
+                ) : (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      if (link.kind === "whatsapp" && link.analyticsSource) {
+                        analytics.whatsappClick(link.analyticsSource);
+                      }
+                    }}
+                    className={
+                      link.kind === "whatsapp"
+                        ? "inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-hoja px-3.5 py-1.5 text-xs font-semibold text-crema transition hover:bg-bosque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
+                        : "inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-bosque/20 bg-lino px-3.5 py-1.5 text-xs font-semibold text-bosque transition hover:border-bosque hover:bg-arena focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
                     }
-                  }}
-                  className={
-                    link.kind === "whatsapp"
-                      ? "inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-hoja px-3.5 py-1.5 text-xs font-semibold text-crema transition hover:bg-bosque focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
-                      : "inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-bosque/20 bg-lino px-3.5 py-1.5 text-xs font-semibold text-bosque transition hover:border-bosque hover:bg-arena focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
-                  }
-                >
-                  {link.kind === "whatsapp" ? (
-                    <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <MapPinIcon className="h-4 w-4 shrink-0" />
-                  )}
-                  <span className="text-center leading-snug">{link.label}</span>
-                </a>
-              ))}
+                  >
+                    {link.kind === "whatsapp" ? (
+                      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <MapPinIcon className="h-4 w-4 shrink-0" />
+                    )}
+                    <span className="text-center leading-snug">{link.label}</span>
+                  </a>
+                ),
+              )}
             </div>
           )}
 

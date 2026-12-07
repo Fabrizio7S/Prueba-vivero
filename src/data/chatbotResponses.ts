@@ -1,4 +1,5 @@
 import { mapsUrl, vivero, whatsappUrl } from "../config/vivero";
+import { blogPosts, type BlogPost } from "./blog";
 import { bestSellers, catalogo } from "../lib/catalogo";
 import { formatPriceLabel, normalize } from "../lib/formato";
 import type {
@@ -8,6 +9,7 @@ import type {
   AdvisorSpace,
   AdvisorWatering,
   BotResponsePayload,
+  ChatActionLink,
   ConversationContext,
   QuickReply,
 } from "../types/chatbot";
@@ -54,6 +56,7 @@ const CARE_MENU_REPLIES: QuickReply[] = [
   { id: "care-ambiente", label: "🏡 Tipo de ambiente", action: "care_topic", payload: "ambiente" },
   { id: "care-sustrato", label: "🪴 Sustrato", action: "care_topic", payload: "sustrato" },
   { id: "care-general", label: "✨ Cuidados generales", action: "care_topic", payload: "general" },
+  { id: "care-blog", label: "📖 Leer blog de cuidados", action: "blog_menu" },
   BACK_TO_MENU,
 ];
 
@@ -474,6 +477,21 @@ const CARE_GUIDES: Record<string, string> = {
     "✨ Cuidados generales:\n\n• Revisa periódicamente el envés de las hojas para detectar a tiempo hojas secas o plagas.\n• Retira hojas secas o dañadas para que la planta concentre energía en nuevos brotes.\n• Limpia el polvo de las hojas para que aprovechen mejor la luz.\n• Si tienes dudas puntuales sobre una planta en casa, puedes consultarnos por WhatsApp y te orientamos.",
 };
 
+function findRelatedBlogPost(rawText: string): BlogPost | undefined {
+  const q = normalize(rawText);
+  return blogPosts.find((post) =>
+    post.chatbotKeywords.some((kw) => q.includes(normalize(kw))),
+  );
+}
+
+function blogLinkFor(post: BlogPost): ChatActionLink {
+  return {
+    label: `Leer guía: ${post.shortTitle}`,
+    href: post.path,
+    kind: "blog",
+  };
+}
+
 function buildPlantCareResponse(plant: Plant): BotResponsePayload {
   const lines: string[] = [`🌱 Cuidados de ${plant.name}:`];
   if (plant.light) lines.push(`• Iluminación: ${plant.light}`);
@@ -488,9 +506,12 @@ function buildPlantCareResponse(plant: Plant): BotResponsePayload {
     );
   }
 
+  const relatedPost = findRelatedBlogPost(plant.name);
+
   return {
     text: lines.join("\n\n"),
     products: [plant],
+    actionLinks: relatedPost ? [blogLinkFor(relatedPost)] : undefined,
     quickReplies: [
       { id: "care-more", label: "🌸 Ver más temas de cuidados", action: "care_menu" },
       BACK_TO_MENU,
@@ -628,17 +649,22 @@ export function handleBotAction(
         advisorAnswers: completed,
       };
 
+      const advisorLinks: ChatActionLink[] = [];
+      if (completed.light === "poca") {
+        const lowLightPost = blogPosts.find((p) => p.slug === "plantas-de-interior-para-poca-luz");
+        if (lowLightPost) advisorLinks.push(blogLinkFor(lowLightPost));
+      }
+      advisorLinks.push({
+        label: "Pedir asesoría por WhatsApp",
+        href: buildContextualWhatsAppUrl(nextCtx),
+        kind: "whatsapp",
+        analyticsSource: "chatbot_advisor",
+      });
+
       return {
         text: explanation,
         products: plants,
-        actionLinks: [
-          {
-            label: "Pedir asesoría por WhatsApp",
-            href: buildContextualWhatsAppUrl(nextCtx),
-            kind: "whatsapp",
-            analyticsSource: "chatbot_advisor",
-          },
-        ],
+        actionLinks: advisorLinks,
         quickReplies: [
           { id: "adv-retry", label: "🔄 Hacer otra recomendación", action: "advisor_start" },
           BACK_TO_MENU,
@@ -648,13 +674,28 @@ export function handleBotAction(
       };
     }
 
-    // --- D. Guía de cuidados ---
+    // --- D. Guía de cuidados y Blog ---
     case "care_menu":
       return {
-        text: "¿Sobre qué tema de cuidados te gustaría consultar?\n\nTambién puedes escribir el nombre de una planta específica (por ejemplo, “Anturio” o “Monstera”) para ver sus cuidados.",
+        text: "¿Sobre qué tema de cuidados te gustaría consultar?\n\nTambién puedes leer nuestras guías completas en el blog o escribir el nombre de una planta específica (por ejemplo, “Anturio” o “Monstera”).",
         quickReplies: CARE_MENU_REPLIES,
         nextAdvisorAnswers: null,
         contextUpdate: { lastTopic: "cuidados de plantas" },
+      };
+
+    case "blog_menu":
+      return {
+        text: "📖 Guías publicadas en nuestro Blog de cuidados:\n\nElige un artículo para leer la guía completa con fotos reales y plantas recomendadas:",
+        actionLinks: [
+          ...blogPosts.map(blogLinkFor),
+          { label: "Ver todo el Blog de cuidados", href: "/blog", kind: "blog" },
+        ],
+        quickReplies: [
+          { id: "blog-care", label: "🌸 Ver guía rápida de cuidados", action: "care_menu" },
+          BACK_TO_MENU,
+        ],
+        nextAdvisorAnswers: null,
+        contextUpdate: { lastTopic: "blog de cuidados" },
       };
 
     case "care_topic": {
@@ -662,18 +703,26 @@ export function handleBotAction(
       const guideText =
         CARE_GUIDES[topicKey] ??
         "Si necesitas orientación más específica para tu planta, te recomendamos escribirnos por WhatsApp para ayudarte mejor.";
+
+      const careLinks: ChatActionLink[] = [];
+      if (topicKey === "iluminacion") {
+        const lowLightPost = blogPosts.find((p) => p.slug === "plantas-de-interior-para-poca-luz");
+        if (lowLightPost) careLinks.push(blogLinkFor(lowLightPost));
+      } else {
+        careLinks.push({ label: "Explorar el Blog de cuidados", href: "/blog", kind: "blog" });
+      }
+      careLinks.push({
+        label: "Consultar un caso puntual por WhatsApp",
+        href: whatsappUrl(
+          `Hola, Vivero Nativa. Tengo una consulta sobre cuidados (${topicKey}) para mis plantas.`,
+        ),
+        kind: "whatsapp",
+        analyticsSource: "chatbot_care",
+      });
+
       return {
         text: guideText,
-        actionLinks: [
-          {
-            label: "Consultar un caso puntual por WhatsApp",
-            href: whatsappUrl(
-              `Hola, Vivero Nativa. Tengo una consulta sobre cuidados (${topicKey}) para mis plantas.`,
-            ),
-            kind: "whatsapp",
-            analyticsSource: "chatbot_care",
-          },
-        ],
+        actionLinks: careLinks,
         quickReplies: CARE_MENU_REPLIES.filter((q) => q.payload !== topicKey),
         contextUpdate: { lastTopic: `cuidados (${topicKey})` },
       };
@@ -831,6 +880,55 @@ export function handleUserText(
     };
   }
 
+  // Consulta por el blog o guías de cuidados
+  if (/\b(blog|articulo|articulos|guia|guias)\b/.test(text) && !/ubicacion|envio/.test(text)) {
+    const matchedPost = findRelatedBlogPost(rawText);
+    if (matchedPost) {
+      const postPlants = matchedPost.productSlugs
+        .map((s) => PRODUCTOS_CATALOGO.find((p) => p.slug === s))
+        .filter((p): p is Plant => p !== undefined)
+        .slice(0, MAX_RECOMENDACIONES);
+      return {
+        text: `📖 Tenemos una guía completa sobre esto: "${matchedPost.title}".\n\n${matchedPost.excerpt}`,
+        products: postPlants,
+        actionLinks: [blogLinkFor(matchedPost)],
+        quickReplies: [
+          { id: "blog-all", label: "📖 Ver todo el blog", action: "blog_menu" },
+          BACK_TO_MENU,
+        ],
+        contextUpdate: { lastTopic: matchedPost.shortTitle },
+      };
+    }
+    return handleBotAction("blog_menu", undefined, currentAdvisor, context);
+  }
+
+  // Pregunta por poca luz u hojas amarillas -> conectar con artículo del blog + plantas reales
+  const relatedBlogFromText = findRelatedBlogPost(rawText);
+  if (relatedBlogFromText && /poca luz|sin ventana|oscuro|hojas amarillas|no florece/.test(text)) {
+    const postPlants = relatedBlogFromText.productSlugs
+      .map((s) => PRODUCTOS_CATALOGO.find((p) => p.slug === s))
+      .filter((p): p is Plant => p !== undefined)
+      .slice(0, MAX_RECOMENDACIONES);
+    return {
+      text: `📖 Justo preparamos una guía sobre eso: "${relatedBlogFromText.title}".\n\n${relatedBlogFromText.keyTakeaways.map((k) => `• ${k}`).join("\n")}`,
+      products: postPlants,
+      actionLinks: [
+        blogLinkFor(relatedBlogFromText),
+        {
+          label: "Consultar por WhatsApp",
+          href: whatsappUrl(relatedBlogFromText.whatsappMessage),
+          kind: "whatsapp",
+          analyticsSource: "chatbot_blog_match",
+        },
+      ],
+      quickReplies: [
+        { id: "blog-advisor", label: "🪴 Usar el asesor de plantas", action: "advisor_start" },
+        BACK_TO_MENU,
+      ],
+      contextUpdate: { lastTopic: relatedBlogFromText.shortTitle },
+    };
+  }
+
   // Pregunta por cuidados de una planta específica del catálogo
   const isCareQuestion = /cuidado|cuidar|riego|regar|luz|sol|sombra|sustrato|abono|hoja/.test(text);
   const catalogMatches = searchCatalog(rawText);
@@ -878,9 +976,12 @@ export function handleUserText(
       ? `Encontré ${first.name} en nuestro catálogo (${formatPriceLabel(first.prices)}). ${first.description}`
       : `Encontré estas opciones relacionadas en nuestro catálogo:`;
 
+    const relatedPost = relatedBlogFromText ?? findRelatedBlogPost(first.name);
+
     return {
       text: summary,
       products: catalogMatches,
+      actionLinks: relatedPost ? [blogLinkFor(relatedPost)] : undefined,
       quickReplies: [
         { id: "srch-care", label: `🌸 Ver cuidados de ${first.name}`, action: "plant_care", payload: first.slug },
         { id: "srch-find", label: "🌿 Explorar por necesidad", action: "find_menu" },

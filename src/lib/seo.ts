@@ -7,6 +7,7 @@
 // Para cambiar el formato del título de las plantas: productSeo().
 
 import { mapsUrl, redesSociales, vivero as datosVivero } from "../config/vivero.ts";
+import { blogPosts, type BlogPost } from "../data/blog.ts";
 import { paginasSeo, type PaginaSeo } from "../data/paginasSeo.ts";
 import type { Plant } from "../types/plant.ts";
 import { catalogo } from "./catalogo.ts";
@@ -36,7 +37,7 @@ export interface PageSeo {
   description: string;
   image: string;
   imageAlt: string;
-  type: "website" | "product";
+  type: "website" | "product" | "article";
   noindex?: boolean;
   jsonLd: Record<string, unknown>[];
 }
@@ -230,6 +231,97 @@ export function landingSeo(page: PaginaSeo): PageSeo {
   };
 }
 
+export function blogListSeo(): PageSeo {
+  const url = absolute("/blog");
+  const cover = blogPosts[0] ? absolute(blogPosts[0].coverImage) : SHARE_IMAGE;
+
+  return {
+    path: "/blog",
+    title: `Blog de cuidados de plantas | ${SITE_NAME}`,
+    description: truncate(
+      `Guías prácticas de cuidado de plantas de interior y exterior por ${SITE_NAME} (Lurín, Lima): cómo cuidar un anturio, plantas para poca luz, riego, sustratos y más.`,
+    ),
+    image: cover,
+    imageAlt: `Blog de cuidados de plantas de ${SITE_NAME}`,
+    type: "website",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        name: `Blog de cuidados | ${SITE_NAME}`,
+        description: `Guías prácticas de cuidado de plantas de ${SITE_NAME}.`,
+        url,
+        inLanguage: "es-PE",
+        publisher: { "@id": viveroId },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Blog de cuidados", item: url },
+        ],
+      },
+    ],
+  };
+}
+
+export function blogPostSeo(post: BlogPost): PageSeo {
+  const url = absolute(post.path);
+  const image = absolute(post.coverImage);
+
+  const jsonLd: Record<string, unknown>[] = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: post.title,
+      description: post.seoDescription,
+      image: [image],
+      url,
+      datePublished: post.publishedAt,
+      dateModified: post.publishedAt,
+      inLanguage: "es-PE",
+      author: { "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/` },
+      publisher: { "@id": viveroId },
+      mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Blog de cuidados", item: absolute("/blog") },
+        { "@type": "ListItem", position: 3, name: post.shortTitle, item: url },
+      ],
+    },
+  ];
+
+  if (post.faqs.length > 0) {
+    jsonLd.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: post.faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
+  return {
+    path: post.path,
+    title: post.seoTitle,
+    description: truncate(post.seoDescription),
+    image,
+    imageAlt: post.coverAlt,
+    type: "article",
+    jsonLd,
+  };
+}
+
 export function notFoundSeo(): PageSeo {
   return {
     ...homeSeo(),
@@ -262,7 +354,7 @@ export function renderHead(seo: PageSeo): string {
     seo.noindex ? "" : `<link rel="canonical" href="${url}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:locale" content="es_PE" />`,
-    `<meta property="og:type" content="${seo.type === "product" ? "product" : "website"}" />`,
+    `<meta property="og:type" content="${seo.type}" />`,
     `<meta property="og:title" content="${escapeHtml(seo.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(seo.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
@@ -278,6 +370,17 @@ export function renderHead(seo: PageSeo): string {
 export function renderSitemap(lastmod: string): string {
   const pages = [
     { loc: `${SITE_URL}/`, images: [SHARE_IMAGE] },
+    {
+      loc: absolute("/blog"),
+      images: blogPosts[0] ? [absolute(blogPosts[0].coverImage)] : [SHARE_IMAGE],
+    },
+    ...blogPosts.map((post) => ({
+      loc: absolute(post.path),
+      images: [
+        absolute(post.coverImage),
+        ...post.sections.filter((s) => s.image).map((s) => absolute(s.image!)),
+      ],
+    })),
     ...paginasSeo.map((page) => ({
       loc: absolute(page.path),
       images: [absolute(page.heroImage)],

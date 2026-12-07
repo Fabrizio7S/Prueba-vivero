@@ -6,6 +6,8 @@ import Header from "./components/layout/Header";
 import ScrollToTop from "./components/layout/ScrollToTop";
 import { paginasSeo } from "./data/paginasSeo";
 import { CartProvider } from "./lib/carrito";
+import BlogListPage from "./pages/BlogListPage";
+import BlogPostPage from "./pages/BlogPostPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PlantPage from "./pages/PlantPage";
@@ -30,6 +32,8 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/producto/:slug" element={<PlantPage />} />
+            <Route path="/blog" element={<BlogListPage />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
             {paginasSeo.map((page) => (
               <Route
                 key={page.slug}

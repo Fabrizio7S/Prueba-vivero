@@ -13,7 +13,7 @@ export interface QuickReply {
 export interface ChatActionLink {
   label: string;
   href: string;
-  kind: "whatsapp" | "maps";
+  kind: "whatsapp" | "maps" | "blog";
   analyticsSource?: string;
 }
 

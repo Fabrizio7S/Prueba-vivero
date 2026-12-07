@@ -3,9 +3,19 @@ import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { blogPosts } from "./src/data/blog.ts";
 import { paginasSeo } from "./src/data/paginasSeo.ts";
 import { catalogo, precioManualDistinto, sinExcel } from "./src/lib/catalogo.ts";
-import { homeSeo, landingSeo, productSeo, renderHead, renderSitemap, type PageSeo } from "./src/lib/seo.ts";
+import {
+  blogListSeo,
+  blogPostSeo,
+  homeSeo,
+  landingSeo,
+  productSeo,
+  renderHead,
+  renderSitemap,
+  type PageSeo,
+} from "./src/lib/seo.ts";
 
 // Escribe título, descripción, Open Graph y datos estructurados en el <head>.
 function fillHead(html: string, seo: PageSeo): string {
@@ -39,6 +49,12 @@ function seoPlugin(): Plugin {
 
       const template = readFileSync(join(outDir, "index.html"), "utf8");
       mkdirSync(join(outDir, "producto"), { recursive: true });
+      mkdirSync(join(outDir, "blog"), { recursive: true });
+
+      writeFileSync(join(outDir, "blog.html"), fillHead(template, blogListSeo()));
+      for (const post of blogPosts) {
+        writeFileSync(join(outDir, "blog", `${post.slug}.html`), fillHead(template, blogPostSeo(post)));
+      }
 
       for (const page of paginasSeo) {
         writeFileSync(
