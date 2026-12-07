@@ -10,6 +10,7 @@ import { analytics } from "../lib/analytics";
 import { useCart } from "../lib/carrito";
 import { findPlant } from "../lib/catalogo";
 import { formatPrice, formatPriceLabel, productWhatsAppUrl } from "../lib/formato";
+import { SECTION_IDS } from "../lib/scroll";
 import { notFoundSeo, productSeo } from "../lib/seo";
 import type { Plant } from "../types/plant";
 
@@ -161,7 +162,7 @@ function PlantPage() {
       <section className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <h1 className="text-2xl font-semibold text-bosque">Producto no encontrado</h1>
         <p className="mt-3 text-gray-600">No encontramos el producto que buscas.</p>
-        <Link to="/" className="mt-6 font-semibold text-green-800 underline">
+        <Link to={`/#${SECTION_IDS.catalogo}`} className="mt-6 font-semibold text-green-800 underline">
           Volver al catálogo
         </Link>
       </section>
@@ -172,7 +173,7 @@ function PlantPage() {
     <section className="px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-5xl">
         <Link
-          to="/"
+          to={`/#${SECTION_IDS.catalogo}`}
           className="inline-flex min-h-11 items-center font-medium text-bosque underline-offset-4 transition-colors hover:text-green-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800"
         >
           ← Volver al catálogo

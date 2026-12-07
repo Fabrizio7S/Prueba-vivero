@@ -81,12 +81,12 @@ function SeoLandingPage({ page }: { page: PaginaSeo }) {
                     Cómo llegar en Maps
                   </a>
                 ) : (
-                  <a
-                    href={`/#${SECTION_IDS.catalogo}`}
+                  <Link
+                    to={`/#${SECTION_IDS.catalogo}`}
                     className="inline-flex min-h-12 items-center justify-center rounded-full border border-crema/30 px-6 font-semibold text-crema transition hover:bg-crema/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                   >
                     Ver catálogo
-                  </a>
+                  </Link>
                 )}
               </div>
 
@@ -168,13 +168,13 @@ function SeoLandingPage({ page }: { page: PaginaSeo }) {
                 </h2>
                 <p className="mt-2 text-[15px] text-gray-600">{page.plantsSubtitle}</p>
               </div>
-              <a
-                href={`/#${SECTION_IDS.catalogo}`}
+              <Link
+                to={`/#${SECTION_IDS.catalogo}`}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-bosque px-5 text-sm font-semibold text-bosque transition hover:bg-bosque hover:text-crema"
               >
                 Ver todo el catálogo
                 <span aria-hidden="true">→</span>
-              </a>
+              </Link>
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
@@ -226,7 +226,7 @@ function SeoLandingPage({ page }: { page: PaginaSeo }) {
                 </Link>
               ))}
               <Link
-                to="/"
+                to={`/#${SECTION_IDS.catalogo}`}
                 className="inline-flex min-h-10 items-center rounded-full bg-arena px-4 text-sm font-semibold text-bosque transition hover:bg-arena-oscura"
               >
                 Catálogo completo

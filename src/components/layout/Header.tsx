@@ -31,15 +31,15 @@ function Header() {
         </div>
 
         <nav aria-label="Principal" className="flex items-center gap-5 text-[15px] font-medium sm:gap-7">
-          <a href={`/#${SECTION_IDS.catalogo}`} className={navLink}>
+          <Link to={`/#${SECTION_IDS.catalogo}`} className={navLink}>
             Catálogo
-          </a>
+          </Link>
           <Link to="/blog" className={navLink}>
             Blog
           </Link>
-          <a href={`/#${SECTION_IDS.contacto}`} className={navLink}>
+          <Link to={`/#${SECTION_IDS.contacto}`} className={navLink}>
             Contacto
-          </a>
+          </Link>
           <CartButton />
           <a
             href={whatsappUrl()}

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePageSeo } from "../hooks/usePageSeo";
+import { SECTION_IDS } from "../lib/scroll";
 import { notFoundSeo } from "../lib/seo";
 
 const seo = notFoundSeo();
@@ -17,7 +18,7 @@ function NotFoundPage() {
       <p className="mt-4 text-gray-600">La página que buscas no existe.</p>
 
       <Link
-        to="/"
+        to={`/#${SECTION_IDS.catalogo}`}
         className="mt-6 inline-flex min-h-11 items-center font-medium text-green-800 underline underline-offset-4 transition-colors hover:text-green-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800"
       >
         Volver al catálogo

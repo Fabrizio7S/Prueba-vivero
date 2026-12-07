@@ -265,13 +265,13 @@ function BlogPostPage() {
                 </h2>
                 <p className="mt-2 text-[15px] text-gray-600">{post.productsSubtitle}</p>
               </div>
-              <a
-                href={`/#${SECTION_IDS.catalogo}`}
+              <Link
+                to={`/#${SECTION_IDS.catalogo}`}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-bosque px-5 text-sm font-semibold text-bosque transition hover:bg-bosque hover:text-crema"
               >
                 Ver todo el catálogo
                 <span aria-hidden="true">→</span>
-              </a>
+              </Link>
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">

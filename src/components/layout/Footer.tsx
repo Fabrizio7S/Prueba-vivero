@@ -46,14 +46,14 @@ function Footer() {
           <FooterTitle>Explora</FooterTitle>
           <ul className="mt-4 space-y-1">
             <li>
-              <a href={`/#${SECTION_IDS.masVendidos}`} className={footerLink}>
+              <Link to={`/#${SECTION_IDS.masVendidos}`} className={footerLink}>
                 Más vendidos
-              </a>
+              </Link>
             </li>
             <li>
-              <a href={`/#${SECTION_IDS.catalogo}`} className={footerLink}>
+              <Link to={`/#${SECTION_IDS.catalogo}`} className={footerLink}>
                 Catálogo
-              </a>
+              </Link>
             </li>
             <li>
               <Link to="/blog" className={footerLink}>
@@ -61,9 +61,9 @@ function Footer() {
               </Link>
             </li>
             <li>
-              <a href={`/#${SECTION_IDS.contacto}`} className={footerLink}>
+              <Link to={`/#${SECTION_IDS.contacto}`} className={footerLink}>
                 Contacto
-              </a>
+              </Link>
             </li>
           </ul>
         </nav>
