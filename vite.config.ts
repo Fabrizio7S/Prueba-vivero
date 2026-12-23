@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { blogPosts } from "./src/data/blog.ts";
+import { blogCategories, blogPosts } from "./src/data/blog.ts";
 import { paginasSeo } from "./src/data/paginasSeo.ts";
 import { catalogo, precioManualDistinto, sinExcel } from "./src/lib/catalogo.ts";
 import {
+  blogCategorySeo,
   blogListSeo,
   blogPostSeo,
   homeSeo,
@@ -49,9 +50,15 @@ function seoPlugin(): Plugin {
 
       const template = readFileSync(join(outDir, "index.html"), "utf8");
       mkdirSync(join(outDir, "producto"), { recursive: true });
-      mkdirSync(join(outDir, "blog"), { recursive: true });
+      mkdirSync(join(outDir, "blog", "categoria"), { recursive: true });
 
       writeFileSync(join(outDir, "blog.html"), fillHead(template, blogListSeo()));
+      for (const category of blogCategories) {
+        writeFileSync(
+          join(outDir, "blog", "categoria", `${category.slug}.html`),
+          fillHead(template, blogCategorySeo(category)),
+        );
+      }
       for (const post of blogPosts) {
         writeFileSync(join(outDir, "blog", `${post.slug}.html`), fillHead(template, blogPostSeo(post)));
       }

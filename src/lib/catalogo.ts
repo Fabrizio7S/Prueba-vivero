@@ -122,6 +122,12 @@ export const categories: string[] = [...new Set(catalogo.map((plant) => plant.ca
   (a, b) => (ORDEN_CATEGORIAS.indexOf(a) + 1 || 99) - (ORDEN_CATEGORIAS.indexOf(b) + 1 || 99),
 );
 
+// Rutas de fotos que existen de verdad (las de data/fotos.ts): sirve para no mostrar
+// ni listar en el sitemap imágenes del blog cuya foto aún no se ha subido.
+const fotosDisponibles = new Set(catalogo.flatMap((plant) => plant.images));
+export const fotoExiste = (ruta: string | undefined): ruta is string =>
+  ruta !== undefined && fotosDisponibles.has(ruta);
+
 export function findPlant(slug: string | undefined): Plant | undefined {
   return catalogo.find((plant) => plant.slug === slug);
 }

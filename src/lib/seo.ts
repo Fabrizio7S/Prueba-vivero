@@ -7,10 +7,10 @@
 // Para cambiar el formato del título de las plantas: productSeo().
 
 import { mapsUrl, redesSociales, vivero as datosVivero } from "../config/vivero.ts";
-import { blogPosts, type BlogPost } from "../data/blog.ts";
+import { blogCategories, blogPosts, type BlogCategory, type BlogPost } from "../data/blog.ts";
 import { paginasSeo, type PaginaSeo } from "../data/paginasSeo.ts";
 import type { Plant } from "../types/plant.ts";
-import { catalogo } from "./catalogo.ts";
+import { catalogo, fotoExiste } from "./catalogo.ts";
 
 export const SITE_URL = datosVivero.dominio;
 export const SITE_NAME = datosVivero.nombre;
@@ -39,6 +39,8 @@ export interface PageSeo {
   imageAlt: string;
   type: "website" | "product" | "article";
   noindex?: boolean;
+  // Solo artículos: etiquetas article:* para Facebook, LinkedIn y buscadores.
+  article?: { publishedTime: string; modifiedTime: string; section: string; tags: string[] };
   jsonLd: Record<string, unknown>[];
 }
 
@@ -231,6 +233,27 @@ export function landingSeo(page: PaginaSeo): PageSeo {
   };
 }
 
+// Editor del blog con logo: Google lo necesita dentro de cada página (no basta con una referencia).
+const publisher = {
+  "@type": "Organization",
+  "@id": viveroId,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: { "@type": "ImageObject", url: LOGO },
+};
+
+// Cuenta las palabras del artículo (dato "wordCount" del JSON-LD).
+function wordCount(post: BlogPost): number {
+  const text = [
+    post.title,
+    post.intro,
+    ...post.keyTakeaways,
+    ...post.sections.flatMap((s) => [s.heading, ...s.paragraphs, ...(s.bullets ?? []), s.tip ?? ""]),
+    ...post.faqs.flatMap((f) => [f.question, f.answer]),
+  ].join(" ");
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
 export function blogListSeo(): PageSeo {
   const url = absolute("/blog");
   const cover = blogPosts[0] ? absolute(blogPosts[0].coverImage) : SHARE_IMAGE;
@@ -239,7 +262,7 @@ export function blogListSeo(): PageSeo {
     path: "/blog",
     title: `Blog de cuidados de plantas | ${SITE_NAME}`,
     description: truncate(
-      `Guías prácticas de cuidado de plantas de interior y exterior por ${SITE_NAME} (Lurín, Lima): cómo cuidar un anturio, plantas para poca luz, riego, sustratos y más.`,
+      `Guías de cuidado de plantas de ${SITE_NAME} (Lurín, Lima): anturios, monsteras, orquídeas, plantas para poca luz, ideas de regalo, riego y más.`,
     ),
     image: cover,
     imageAlt: `Blog de cuidados de plantas de ${SITE_NAME}`,
@@ -252,7 +275,24 @@ export function blogListSeo(): PageSeo {
         description: `Guías prácticas de cuidado de plantas de ${SITE_NAME}.`,
         url,
         inLanguage: "es-PE",
-        publisher: { "@id": viveroId },
+        publisher,
+        blogPost: blogPosts.map((post) => ({
+          "@type": "BlogPosting",
+          headline: post.title,
+          url: absolute(post.path),
+          datePublished: post.publishedAt,
+          image: absolute(post.coverImage),
+        })),
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        itemListElement: blogPosts.map((post, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: absolute(post.path),
+          name: post.title,
+        })),
       },
       {
         "@context": "https://schema.org",
@@ -266,7 +306,51 @@ export function blogListSeo(): PageSeo {
   };
 }
 
+export function blogCategorySeo(category: BlogCategory): PageSeo {
+  const url = absolute(category.path);
+  const posts = blogPosts.filter((post) => post.category === category.name);
+
+  return {
+    path: category.path,
+    title: category.seoTitle,
+    description: truncate(category.description),
+    image: posts[0] ? absolute(posts[0].coverImage) : SHARE_IMAGE,
+    imageAlt: `${category.name}: blog de ${SITE_NAME}`,
+    type: "website",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: category.name,
+        description: category.description,
+        url,
+        inLanguage: "es-PE",
+        publisher,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: posts.map((post, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: absolute(post.path),
+            name: post.title,
+          })),
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Blog de cuidados", item: absolute("/blog") },
+          { "@type": "ListItem", position: 3, name: category.name, item: url },
+        ],
+      },
+    ],
+  };
+}
+
 export function blogPostSeo(post: BlogPost): PageSeo {
+  const category = blogCategories.find((c) => c.name === post.category)!;
   const url = absolute(post.path);
   const image = absolute(post.coverImage);
 
@@ -275,14 +359,19 @@ export function blogPostSeo(post: BlogPost): PageSeo {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       headline: post.title,
+      alternativeHeadline: post.shortTitle,
       description: post.seoDescription,
       image: [image],
       url,
       datePublished: post.publishedAt,
-      dateModified: post.publishedAt,
+      dateModified: post.updatedAt ?? post.publishedAt,
       inLanguage: "es-PE",
+      articleSection: post.category,
+      keywords: post.keywords.join(", "),
+      wordCount: wordCount(post),
       author: { "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/` },
-      publisher: { "@id": viveroId },
+      publisher,
+      isPartOf: { "@type": "Blog", name: `Blog de cuidados | ${SITE_NAME}`, url: absolute("/blog") },
       mainEntityOfPage: { "@type": "WebPage", "@id": url },
     },
     {
@@ -291,7 +380,8 @@ export function blogPostSeo(post: BlogPost): PageSeo {
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
         { "@type": "ListItem", position: 2, name: "Blog de cuidados", item: absolute("/blog") },
-        { "@type": "ListItem", position: 3, name: post.shortTitle, item: url },
+        { "@type": "ListItem", position: 3, name: category.name, item: absolute(category.path) },
+        { "@type": "ListItem", position: 4, name: post.shortTitle, item: url },
       ],
     },
   ];
@@ -318,6 +408,12 @@ export function blogPostSeo(post: BlogPost): PageSeo {
     image,
     imageAlt: post.coverAlt,
     type: "article",
+    article: {
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt ?? post.publishedAt,
+      section: post.category,
+      tags: post.keywords,
+    },
     jsonLd,
   };
 }
@@ -361,6 +457,14 @@ export function renderHead(seo: PageSeo): string {
     `<meta property="og:image" content="${seo.image}" />`,
     `<meta property="og:image:alt" content="${escapeHtml(seo.imageAlt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
+    ...(seo.article
+      ? [
+          `<meta property="article:published_time" content="${seo.article.publishedTime}" />`,
+          `<meta property="article:modified_time" content="${seo.article.modifiedTime}" />`,
+          `<meta property="article:section" content="${escapeHtml(seo.article.section)}" />`,
+          ...seo.article.tags.map((tag) => `<meta property="article:tag" content="${escapeHtml(tag)}" />`),
+        ]
+      : []),
     ...seo.jsonLd.map((data) => `<script type="application/ld+json">${safeJson(data)}</script>`),
   ];
   return lines.filter(Boolean).join("\n    ");
@@ -368,17 +472,28 @@ export function renderHead(seo: PageSeo): string {
 
 // Mapa del sitio. Las plantas nuevas y páginas SEO se añaden solas.
 export function renderSitemap(lastmod: string): string {
-  const pages = [
+  const newest = blogPosts.map((p) => p.updatedAt ?? p.publishedAt).sort().at(-1);
+  const pages: { loc: string; images: string[]; lastmod?: string }[] = [
     { loc: `${SITE_URL}/`, images: [SHARE_IMAGE] },
     {
       loc: absolute("/blog"),
       images: blogPosts[0] ? [absolute(blogPosts[0].coverImage)] : [SHARE_IMAGE],
+      lastmod: newest,
     },
+    ...blogCategories.map((category) => {
+      const posts = blogPosts.filter((post) => post.category === category.name);
+      return {
+        loc: absolute(category.path),
+        images: posts.map((post) => absolute(post.coverImage)),
+        lastmod: posts.map((p) => p.updatedAt ?? p.publishedAt).sort().at(-1),
+      };
+    }),
     ...blogPosts.map((post) => ({
       loc: absolute(post.path),
+      lastmod: post.updatedAt ?? post.publishedAt,
       images: [
         absolute(post.coverImage),
-        ...post.sections.filter((s) => s.image).map((s) => absolute(s.image!)),
+        ...post.sections.map((s) => s.image).filter(fotoExiste).map(absolute),
       ],
     })),
     ...paginasSeo.map((page) => ({
@@ -399,7 +514,7 @@ export function renderSitemap(lastmod: string): string {
       return [
         "  <url>",
         `    <loc>${page.loc}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
+        `    <lastmod>${page.lastmod ?? lastmod}</lastmod>`,
         imageLines,
         "  </url>",
       ]

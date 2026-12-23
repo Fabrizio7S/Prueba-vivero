@@ -6,7 +6,7 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
-import { blogPosts } from "./data/blog";
+import { blogCategories, blogPosts } from "./data/blog";
 import { paginasSeo } from "./data/paginasSeo";
 import { catalogo } from "./lib/catalogo";
 
@@ -24,6 +24,7 @@ export function render(url: string): string {
 export const routes: string[] = [
   "/",
   "/blog",
+  ...blogCategories.map((category) => category.path),
   ...blogPosts.map((post) => post.path),
   ...paginasSeo.map((page) => page.path),
   ...catalogo.map((plant) => `/producto/${plant.slug}`),

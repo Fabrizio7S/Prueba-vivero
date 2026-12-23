@@ -7,6 +7,7 @@ import { formatPriceLabel, normalize } from "../../lib/formato";
 import { SECTION_IDS } from "../../lib/scroll";
 import type { Plant } from "../../types/plant";
 import PlantCard from "../plant/PlantCard";
+import { iconoDeCategoria } from "./categoriaIconos";
 import { PlusIcon } from "../ui/icons";
 
 const PAGE_SIZE = 12;
@@ -93,54 +94,74 @@ function CatalogSection() {
     setSearchParams({}, { replace: true });
   };
 
-  const chipClass = (isActive: boolean) =>
-    `min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 ${
-      isActive
-        ? "bg-bosque text-crema"
-        : "bg-arena text-bosque hover:bg-arena-oscura"
-    }`;
-
   return (
     <div
       id={SECTION_IDS.catalogo}
       className="mx-auto max-w-7xl scroll-mt-28 px-4 py-12 sm:px-6 sm:py-16"
     >
       <section aria-labelledby="catalogo-title" className="scroll-mt-28">
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-5">
-          <div>
-            <h2
-              id="catalogo-title"
-              className="font-display text-[26px] font-medium leading-tight tracking-tight sm:text-4xl"
-            >
-              Todo el catálogo
-            </h2>
-            <p className="mt-1.5 text-sm text-gray-600" aria-live="polite">
-              {search.trim()
-                ? `${filteredPlants.length} resultados para “${search.trim()}”`
-                : `${filteredPlants.length} productos`}
-            </p>
-          </div>
+        <h2
+          id="catalogo-title"
+          className="font-display text-[26px] font-medium leading-tight tracking-tight sm:text-4xl"
+        >
+          Todo el catálogo
+        </h2>
+        <p className="mt-1.5 text-sm text-gray-600 empty:hidden" aria-live="polite">
+          {search.trim() ? `${filteredPlants.length} resultados para “${search.trim()}”` : ""}
+        </p>
 
-          <div
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-            aria-label="Filtrar por categoría"
-          >
-            {categories.map((category) => {
-              const isSelected = selectedCategory === category;
+        {/* Categorías en círculos; en celular van en filas de 5, sin desplazar. */}
+        <div
+          role="group"
+          className="mt-5 grid grid-cols-5 gap-x-1 gap-y-4 sm:flex sm:flex-wrap sm:gap-3 lg:flex-nowrap lg:gap-1"
+          aria-label="Filtrar por categoría"
+        >
+          {categories.map((category) => {
+            const isSelected = selectedCategory === category;
+            const { color, trazos } = iconoDeCategoria(category);
 
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => setSelectedCategory(category)}
-                  aria-pressed={isSelected}
-                  className={chipClass(isSelected)}
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSelectedCategory(category)}
+                aria-pressed={isSelected}
+                className="group flex flex-col items-center gap-1.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 sm:w-24 lg:w-auto lg:flex-1"
+              >
+                <span
+                  className={`h-14 w-14 rounded-full border-[3px] p-0.5 transition duration-300 group-hover:-translate-y-1 group-hover:border-hoja sm:h-20 sm:w-20 sm:p-1 ${
+                    isSelected ? "border-hoja" : "border-transparent"
+                  }`}
+                >
+                  <span
+                    className={`flex h-full w-full items-center justify-center rounded-full transition duration-300 ${
+                      isSelected ? "bg-bosque text-crema" : color
+                    }`}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.7}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="h-6 w-6 transition duration-300 group-hover:scale-125 sm:h-9 sm:w-9"
+                    >
+                      {trazos}
+                    </svg>
+                  </span>
+                </span>
+                <span
+                  className={`text-[11px] leading-tight sm:text-[13px] ${
+                    isSelected ? "font-bold text-bosque" : "font-medium text-gray-600"
+                  }`}
                 >
                   {category}
-                </button>
-              );
-            })}
-          </div>
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {filteredPlants.length > 0 ? (

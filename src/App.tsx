@@ -33,6 +33,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/producto/:slug" element={<PlantPage />} />
             <Route path="/blog" element={<BlogListPage />} />
+            <Route path="/blog/categoria/:categoria" element={<BlogListPage />} />
             <Route path="/blog/:slug" element={<BlogPostPage />} />
             {paginasSeo.map((page) => (
               <Route
